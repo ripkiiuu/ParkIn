@@ -1,4 +1,3 @@
-package model;
 import java.time.LocalDateTime;
 
 
@@ -14,7 +13,7 @@ public abstract class Kendaraan implements Tarif {
         counter++;
         this.noKarcis = "PRK-" + counter;
         setPlat(plat);
-        this.waktuMasuk = localDateTime.now();
+        this.waktuMasuk = LocalDateTime.now();
     }
 
 
