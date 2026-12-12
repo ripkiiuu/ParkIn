@@ -29,7 +29,6 @@ public class MainFrame extends JFrame {
 
     private static final DateTimeFormatter FORMAT_WAKTU = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
     private static final int KOLOM_DURASI = 4;
-    private static final int KOLOM_BIAYA = 5;
     private CardLayout cardLayout;
     private JPanel panelUtama;
     private JPanel panelParkir;
@@ -113,7 +112,7 @@ public class MainFrame extends JFrame {
         panel.add(atas, BorderLayout.NORTH);
 
         modelAktif = new DefaultTableModel(
-                new String[] {"Karcis", "Plat", "Jenis", "Waktu Masuk", "Durasi", "Biaya"}, 0) {
+                new String[] {"Karcis", "Plat", "Jenis", "Waktu Masuk", "Durasi"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -122,7 +121,6 @@ public class MainFrame extends JFrame {
         tabelAktif = new JTable(modelAktif);
         tabelAktif.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabelAktif.setRowHeight(24);
-        tabelAktif.removeColumn(tabelAktif.getColumnModel().getColumn(3));
         tabelAktif.setDefaultRenderer(LocalDateTime.class, new DefaultTableCellRenderer() {
             @Override
             protected void setValue(Object value) {
@@ -268,8 +266,7 @@ public class MainFrame extends JFrame {
         for (Object[] d : data) {
             LocalDateTime masuk = (LocalDateTime) d[3];
             modelAktif.addRow(new Object[] {
-                "PRK-" + d[0], d[1], d[2], masuk, hitungDurasiText(masuk, sekarang),
-                hitungBiayaText((String) d[2], masuk, sekarang)
+                "PRK-" + d[0], d[1], d[2], masuk, hitungDurasiText(masuk, sekarang)
             });
         }
     }
@@ -327,21 +324,13 @@ public class MainFrame extends JFrame {
         LocalDateTime sekarang = LocalDateTime.now();
         for (int i = 0; i < modelAktif.getRowCount(); i++) {
             LocalDateTime masuk = (LocalDateTime) modelAktif.getValueAt(i, 3);
-            String jenis = (String) modelAktif.getValueAt(i, 2);
             modelAktif.setValueAt(hitungDurasiText(masuk, sekarang), i, KOLOM_DURASI);
-            modelAktif.setValueAt(hitungBiayaText(jenis, masuk, sekarang), i, KOLOM_BIAYA);
         }
     }
 
     private String hitungDurasiText(LocalDateTime masuk, LocalDateTime sekarang) {
         long detik = Math.max(0, Duration.between(masuk, sekarang).getSeconds());
         return String.format("%02d:%02d:%02d", detik / 3600, (detik % 3600) / 60, detik % 60);
-    }
-
-    private String hitungBiayaText(String jenis, LocalDateTime masuk, LocalDateTime sekarang) {
-        long menit = Math.max(0, Duration.between(masuk, sekarang).toMinutes());
-        Kendaraan k = "MOTOR".equals(jenis) ? new Motor("-", masuk) : new Mobil("-", masuk);
-        return Kendaraan.formatRupiah(k.hitungTotal(menit));
     }
 
     private String formatDurasi(long menit) {
