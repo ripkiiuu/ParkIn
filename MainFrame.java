@@ -29,48 +29,43 @@ public class MainFrame extends JFrame {
     private static final DateTimeFormatter FORMAT_WAKTU = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
     private static final int KOLOM_BIAYA = 3;
     private static final int KOLOM_DURASI = 4;
-    private static final int KOLOM_WAKTU_MASUK = 5;
+    private static final int KOLOM_WAKTU_MASUK = 5;   
+
     private CardLayout cardLayout;
     private JPanel panelUtama;
-    private JPanel panelParkir;
-    private JPanel panelRiwayat;
+
     private JLabel labelJam;
     private JTextField fieldPlat;
-    private JComboBox<String> comboJenis;      
-    private JButton tombolMasuk;
+    private JComboBox<String> comboJenis;
     private JTable tabelAktif;
-    private DefaultTableModel modelAktif;      
+    private DefaultTableModel modelAktif;
     private JCheckBox checkKarcisHilang;
-    private JButton tombolKeluar;
-    private JButton tombolRiwayat;
-    private JTable tabelRiwayat;
-    private DefaultTableModel modelRiwayat;   
+
+    private DefaultTableModel modelRiwayat;
     private JLabel labelTotal;
-    private JButton tombolKembali;
+
     private final ParkirDAO dao = new ParkirDAO();
     private JamThread jamThread;
 
     public MainFrame() {
         setTitle("ParkIn - Sistem Manajemen Parkir");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
         cardLayout = new CardLayout();
         panelUtama = new JPanel(cardLayout);
-        panelParkir = buatPanelParkir();
-        panelRiwayat = buatPanelRiwayat();
-        panelUtama.add(panelParkir, "PARKIR");
-        panelUtama.add(panelRiwayat, "RIWAYAT");
+        panelUtama.add(buatPanelParkir(), "PARKIR");
+        panelUtama.add(buatPanelRiwayat(), "RIWAYAT");
         setContentPane(panelUtama);
 
         try {
-            DatabaseHelper.getConnection().close();   
+            DatabaseHelper.getConnection().close();
+            Kendaraan.setCounter(dao.getLastId());
+            muatAktif();
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this,
                     "Koneksi database gagal\n" + e.getMessage(),
                     "Error", JOptionPane.ERROR_MESSAGE);
         }
-
-        Kendaraan.setCounter(dao.getLastId());
-        muatAktif();
 
         jamThread = new JamThread(labelJam, this::updateDurasi);
         jamThread.start();
@@ -95,12 +90,12 @@ public class MainFrame extends JFrame {
 
         fieldPlat = new JTextField(14);
         comboJenis = new JComboBox<>(new String[] {"MOTOR", "MOBIL"});
-        tombolMasuk = new JButton("Masuk");
+        JButton tombolMasuk = new JButton("Masuk");
         tombolMasuk.addActionListener(e -> masuk());
-        fieldPlat.addActionListener(e -> masuk());   // tekan Enter di kolom plat
+        fieldPlat.addActionListener(e -> masuk());   
 
         JPanel form = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
-        form.setBorder(BorderFactory.createTitledBorder("Kendaraan Masuk"));
+        form.setBorder(BorderFactory.createTitledBorder(BorderFactory.createEmptyBorder(), "Kendaraan Masuk"));
         form.add(new JLabel("Plat Nomor:"));
         form.add(fieldPlat);
         form.add(new JLabel("Jenis:"));
@@ -125,13 +120,13 @@ public class MainFrame extends JFrame {
         tabelAktif.removeColumn(tabelAktif.getColumnModel().getColumn(KOLOM_WAKTU_MASUK));
 
         JScrollPane scroll = new JScrollPane(tabelAktif);
-        scroll.setBorder(BorderFactory.createTitledBorder("Kendaraan di Area Parkir"));
+        scroll.setBorder(BorderFactory.createTitledBorder(BorderFactory.createEmptyBorder(), "Kendaraan di Area Parkir"));
         panel.add(scroll, BorderLayout.CENTER);
 
         checkKarcisHilang = new JCheckBox("Karcis Hilang");
-        tombolKeluar = new JButton("Keluar");
+        JButton tombolKeluar = new JButton("Keluar");
         tombolKeluar.addActionListener(e -> keluar());
-        tombolRiwayat = new JButton("Riwayat");
+        JButton tombolRiwayat = new JButton("Riwayat");
         tombolRiwayat.addActionListener(e -> bukaRiwayat());
 
         JPanel bawah = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 4));
@@ -158,13 +153,13 @@ public class MainFrame extends JFrame {
                 return false;
             }
         };
-        tabelRiwayat = new JTable(modelRiwayat);
+        JTable tabelRiwayat = new JTable(modelRiwayat);
         tabelRiwayat.setRowHeight(24);
         panel.add(new JScrollPane(tabelRiwayat), BorderLayout.CENTER);
 
         labelTotal = new JLabel("Total Pendapatan: Rp0");
         labelTotal.setFont(new Font("SansSerif", Font.BOLD, 16));
-        tombolKembali = new JButton("Kembali");
+        JButton tombolKembali = new JButton("Kembali");
         tombolKembali.addActionListener(e -> bukaParkir());
 
         JPanel bawah = new JPanel(new BorderLayout());
@@ -187,7 +182,7 @@ public class MainFrame extends JFrame {
         }
 
         String jenis = (String) comboJenis.getSelectedItem();
-        Kendaraan k = "MOTOR".equals(jenis) ? new Motor(plat) : new Mobil(plat);   // polymorphism
+        Kendaraan k = "MOTOR".equals(jenis) ? new Motor(plat) : new Mobil(plat);   
 
         int id = dao.simpanMasuk(k);
         if (id == -1) {
@@ -220,7 +215,7 @@ public class MainFrame extends JFrame {
         long menit = Math.max(0, Duration.between(waktuMasuk, waktuKeluar).toMinutes());
 
         boolean karcisHilang = checkKarcisHilang.isSelected();
-        Kendaraan k = "MOTOR".equals(jenis) ? new Motor(plat, waktuMasuk) : new Mobil(plat, waktuMasuk);
+        Kendaraan k = buatKendaraan(jenis, plat, waktuMasuk);
         int tarif = k.hitungTotal(menit);
         int denda = karcisHilang ? k.getDenda() : 0;
         int total = k.hitungTotal(menit, karcisHilang);
@@ -228,7 +223,7 @@ public class MainFrame extends JFrame {
         String rincian = "No. Karcis : " + karcis
                 + "\nPlat       : " + plat
                 + "\nJenis      : " + jenis
-                + "\nDurasi     : " + formatDurasi(menit)
+                + "\nDurasi     : " + (menit / 60) + " jam " + (menit % 60) + " menit"
                 + "\nTarif      : " + Kendaraan.formatRupiah(tarif)
                 + "\nDenda      : " + Kendaraan.formatRupiah(denda)
                 + "\nTOTAL      : " + Kendaraan.formatRupiah(total)
@@ -260,10 +255,11 @@ public class MainFrame extends JFrame {
         }
         LocalDateTime sekarang = LocalDateTime.now();
         for (Object[] d : data) {
+            String jenis = (String) d[2];
             LocalDateTime masuk = (LocalDateTime) d[3];
             modelAktif.addRow(new Object[] {
-                "PRK-" + d[0], d[1], d[2],
-                hitungBiayaText((String) d[2], masuk, sekarang),
+                "PRK-" + d[0], d[1], jenis,
+                hitungBiayaText(jenis, masuk, sekarang),
                 hitungDurasiText(masuk, sekarang),
                 masuk
             });
@@ -315,18 +311,18 @@ public class MainFrame extends JFrame {
         checkKarcisHilang.setSelected(false);
     }
 
-    public void updateJam(String jam) {
-        labelJam.setText(jam);
-    }
-
     public void updateDurasi() {
         LocalDateTime sekarang = LocalDateTime.now();
         for (int i = 0; i < modelAktif.getRowCount(); i++) {
-            LocalDateTime masuk = (LocalDateTime) modelAktif.getValueAt(i, KOLOM_WAKTU_MASUK);
             String jenis = (String) modelAktif.getValueAt(i, 2);
+            LocalDateTime masuk = (LocalDateTime) modelAktif.getValueAt(i, KOLOM_WAKTU_MASUK);
             modelAktif.setValueAt(hitungBiayaText(jenis, masuk, sekarang), i, KOLOM_BIAYA);
             modelAktif.setValueAt(hitungDurasiText(masuk, sekarang), i, KOLOM_DURASI);
         }
+    }
+
+    private Kendaraan buatKendaraan(String jenis, String plat, LocalDateTime waktuMasuk) {
+        return "MOTOR".equals(jenis) ? new Motor(plat, waktuMasuk) : new Mobil(plat, waktuMasuk);
     }
 
     private String hitungDurasiText(LocalDateTime masuk, LocalDateTime sekarang) {
@@ -336,11 +332,6 @@ public class MainFrame extends JFrame {
 
     private String hitungBiayaText(String jenis, LocalDateTime masuk, LocalDateTime sekarang) {
         long menit = Math.max(0, Duration.between(masuk, sekarang).toMinutes());
-        Kendaraan k = "MOTOR".equals(jenis) ? new Motor("-", masuk) : new Mobil("-", masuk);
-        return Kendaraan.formatRupiah(k.hitungTotal(menit));
-    }
-
-    private String formatDurasi(long menit) {
-        return (menit / 60) + " jam " + (menit % 60) + " menit";
+        return Kendaraan.formatRupiah(buatKendaraan(jenis, "-", masuk).hitungTotal(menit));
     }
 }
