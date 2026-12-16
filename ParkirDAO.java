@@ -10,7 +10,11 @@ import java.util.List;
 
 public class ParkirDAO {
 
-    public String pesanError = "";
+    private String pesanError = "";
+
+    public String getPesanError() {
+        return pesanError;
+    }
 
     public int simpanMasuk(Kendaraan k) {
         String sql = "INSERT INTO parkir (plat_nomor, jenis, waktu_masuk, status) VALUES (?, ?, ?, 'AKTIF')";
@@ -23,11 +27,9 @@ public class ParkirDAO {
             ps.setTimestamp(3, Timestamp.valueOf(k.getWaktuMasuk()));
             ps.executeUpdate();
 
-            ResultSet rs = ps.getGeneratedKeys();
-            if (rs.next()) {
-                return rs.getInt(1);
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                return rs.next() ? rs.getInt(1) : -1;
             }
-            return -1;
 
         } catch (SQLException e) {
             pesanError = e.getMessage();
@@ -36,15 +38,15 @@ public class ParkirDAO {
     }
 
     public boolean cekPlatAktif(String plat) {
-        String sql = "SELECT COUNT(*) FROM parkir WHERE plat_nomor = ? AND status = 'AKTIF'";
+        String sql = "SELECT 1 FROM parkir WHERE plat_nomor = ? AND status = 'AKTIF' LIMIT 1";
 
         try (Connection c = DatabaseHelper.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
 
             ps.setString(1, plat);
-            ResultSet rs = ps.executeQuery();
-            rs.next();
-            return rs.getInt(1) > 0;
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
 
         } catch (SQLException e) {
             pesanError = e.getMessage();
@@ -57,17 +59,16 @@ public class ParkirDAO {
         List<Object[]> daftar = new ArrayList<>();
 
         try (Connection c = DatabaseHelper.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql)) {
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
 
-            ResultSet rs = ps.executeQuery();
             while (rs.next()) {
-                Object[] baris = {
+                daftar.add(new Object[] {
                     rs.getInt("id"),
                     rs.getString("plat_nomor"),
                     rs.getString("jenis"),
                     rs.getTimestamp("waktu_masuk").toLocalDateTime()
-                };
-                daftar.add(baris);
+                });
             }
             return daftar;
 
@@ -101,11 +102,11 @@ public class ParkirDAO {
         List<Object[]> daftar = new ArrayList<>();
 
         try (Connection c = DatabaseHelper.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql)) {
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
 
-            ResultSet rs = ps.executeQuery();
             while (rs.next()) {
-                Object[] baris = {
+                daftar.add(new Object[] {
                     rs.getInt("id"),
                     rs.getString("plat_nomor"),
                     rs.getString("jenis"),
@@ -113,30 +114,13 @@ public class ParkirDAO {
                     rs.getTimestamp("waktu_keluar").toLocalDateTime(),
                     rs.getBoolean("karcis_hilang"),
                     rs.getInt("biaya")
-                };
-                daftar.add(baris);
+                });
             }
             return daftar;
 
         } catch (SQLException e) {
             pesanError = e.getMessage();
             return null;
-        }
-    }
-
-    public int getLastId() {
-        String sql = "SELECT COALESCE(MAX(id), 0) FROM parkir";
-
-        try (Connection c = DatabaseHelper.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql)) {
-
-            ResultSet rs = ps.executeQuery();
-            rs.next();
-            return rs.getInt(1);
-
-        } catch (SQLException e) {
-            pesanError = e.getMessage();
-            return 0;
         }
     }
 }

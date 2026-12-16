@@ -1,21 +1,14 @@
 import java.time.LocalDateTime;
 
-
 public abstract class Kendaraan implements Tarif {
 
-    private static int counter = 0;     
     private String noKarcis;
     private String plat;
     private LocalDateTime waktuMasuk;
 
-
     public Kendaraan(String plat) {
-        counter++;
-        this.noKarcis = "PRK-" + counter;
-        setPlat(plat);
-        this.waktuMasuk = LocalDateTime.now();
+        this(plat, LocalDateTime.now());
     }
-
 
     public Kendaraan(String plat, LocalDateTime waktuMasuk) {
         setPlat(plat);
@@ -30,18 +23,14 @@ public abstract class Kendaraan implements Tarif {
 
     public int hitungTotal(long menit, boolean karcisHilang) {
         int total = hitungTotal(menit);
-        if(karcisHilang) {
+        if (karcisHilang) {
             total += getDenda();
         }
         return total;
     }
 
-    public static void setCounter(int nilai) {
-        counter = nilai;
-    }
-
-    public static int getCounter() {
-        return counter;
+    protected static int hitungJam(long menit) {
+        return (int) Math.max(1, (menit + 59) / 60);
     }
 
     public static String formatRupiah(int nominal) {

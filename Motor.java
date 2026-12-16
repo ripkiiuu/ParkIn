@@ -21,11 +21,7 @@ public class Motor extends Kendaraan {
 
     @Override
     public int hitungTarif(long menit) {
-        long jam = (menit + 59) / 60;
-        if (jam < 1) {
-            jam = 1;
-        }
-        return (int) (TARIF_JAM_PERTAMA + (jam - 1) * TARIF_PER_JAM);
+        return TARIF_JAM_PERTAMA + (hitungJam(menit) - 1) * TARIF_PER_JAM;
     }
 
     @Override
